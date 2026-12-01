@@ -1,44 +1,50 @@
-package com.risknet.entity;
+package com.risknet.entity; 
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
+@Table(name = "applicant_device")
 public class ApplicantDevice {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @EmbeddedId
+    private ApplicantDeviceId id;
 
-    private Long applicantId;
-    private Long deviceId;
+    @ManyToOne
+    @MapsId("applicantId")
+    @JoinColumn(name = "applicant_id")
+    private Applicant applicant;
+
+    @ManyToOne
+    @MapsId("deviceId")
+    @JoinColumn(name = "device_id")
+    private Device device;
 
     public ApplicantDevice() {
     }
 
-    public Long getId() {
+    // Getters and setters
+
+    public ApplicantDeviceId getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(ApplicantDeviceId id) {
         this.id = id;
     }
 
-    public Long getApplicantId() {
-        return applicantId;
+    public Applicant getApplicant() {
+        return applicant;
     }
 
-    public void setApplicantId(Long applicantId) {
-        this.applicantId = applicantId;
+    public void setApplicant(Applicant applicant) {
+        this.applicant = applicant;
     }
 
-    public Long getDeviceId() {
-        return deviceId;
+    public Device getDevice() {
+        return device;
     }
 
-    public void setDeviceId(Long deviceId) {
-        this.deviceId = deviceId;
+    public void setDevice(Device device) {
+        this.device = device;
     }
 }

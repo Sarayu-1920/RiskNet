@@ -1,56 +1,66 @@
-package com.risknet.entity;
+package com.risknet.entity; 
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
+@Table(name = "investigation_case")
 public class InvestigationCase {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "case_id")
+    private UUID caseId;
 
-    private Long alertId;
-    private String caseStatus;
-    private String assignedTo;
+    @ManyToOne
+    @JoinColumn(name = "alert_id", nullable = false)
+    private Alert alert;
+
+    @Column(name = "assigned_analyst", length = 100)
+    private String assignedAnalyst;
+
+    @Column(length = 20)
     private String priority;
+
+    @Column(length = 20)
+    private String status;
+
+    @Column(name = "opened_at")
+    private LocalDateTime openedAt;
+
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
+
+    @Column(columnDefinition = "TEXT")
     private String remarks;
 
     public InvestigationCase() {
     }
 
-    public Long getId() {
-        return id;
+    // Getters and setters
+
+    public UUID getCaseId() {
+        return caseId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setCaseId(UUID caseId) {
+        this.caseId = caseId;
     }
 
-    public Long getAlertId() {
-        return alertId;
+    public Alert getAlert() {
+        return alert;
     }
 
-    public void setAlertId(Long alertId) {
-        this.alertId = alertId;
+    public void setAlert(Alert alert) {
+        this.alert = alert;
     }
 
-    public String getCaseStatus() {
-        return caseStatus;
+    public String getAssignedAnalyst() {
+        return assignedAnalyst;
     }
 
-    public void setCaseStatus(String caseStatus) {
-        this.caseStatus = caseStatus;
-    }
-
-    public String getAssignedTo() {
-        return assignedTo;
-    }
-
-    public void setAssignedTo(String assignedTo) {
-        this.assignedTo = assignedTo;
+    public void setAssignedAnalyst(String assignedAnalyst) {
+        this.assignedAnalyst = assignedAnalyst;
     }
 
     public String getPriority() {
@@ -59,6 +69,30 @@ public class InvestigationCase {
 
     public void setPriority(String priority) {
         this.priority = priority;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getOpenedAt() {
+        return openedAt;
+    }
+
+    public void setOpenedAt(LocalDateTime openedAt) {
+        this.openedAt = openedAt;
+    }
+
+    public LocalDateTime getClosedAt() {
+        return closedAt;
+    }
+
+    public void setClosedAt(LocalDateTime closedAt) {
+        this.closedAt = closedAt;
     }
 
     public String getRemarks() {

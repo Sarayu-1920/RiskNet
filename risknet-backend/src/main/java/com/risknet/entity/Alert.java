@@ -1,40 +1,67 @@
-package com.risknet.entity;
+package com.risknet.entity; 
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
+@Table(name = "alert")
 public class Alert {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "alert_id")
+    private UUID alertId;
 
-    private Long applicantId;
+    @ManyToOne
+    @JoinColumn(name = "applicant_id", nullable = false)
+    private Applicant applicant;
+
+    @Column(name = "risk_score", nullable = false, precision = 5, scale = 2)
+    private BigDecimal riskScore;
+
+    @Column(name = "risk_level", nullable = false, length = 20)
     private String riskLevel;
-    private Double riskScore;
+
+    @Column(name = "alert_type", length = 50)
+    private String alertType;
+
+    @Column(name = "is_false_positive")
+    private Boolean isFalsePositive;
+
+    @Column(length = 20)
     private String status;
-    private String reason;
+
+    @Column(name = "generated_at")
+    private LocalDateTime generatedAt;
 
     public Alert() {
     }
 
-    public Long getId() {
-        return id;
+    // Generate getters and setters
+
+    public UUID getAlertId() {
+        return alertId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setAlertId(UUID alertId) {
+        this.alertId = alertId;
     }
 
-    public Long getApplicantId() {
-        return applicantId;
+    public Applicant getApplicant() {
+        return applicant;
     }
 
-    public void setApplicantId(Long applicantId) {
-        this.applicantId = applicantId;
+    public void setApplicant(Applicant applicant) {
+        this.applicant = applicant;
+    }
+
+    public BigDecimal getRiskScore() {
+        return riskScore;
+    }
+
+    public void setRiskScore(BigDecimal riskScore) {
+        this.riskScore = riskScore;
     }
 
     public String getRiskLevel() {
@@ -45,12 +72,20 @@ public class Alert {
         this.riskLevel = riskLevel;
     }
 
-    public Double getRiskScore() {
-        return riskScore;
+    public String getAlertType() {
+        return alertType;
     }
 
-    public void setRiskScore(Double riskScore) {
-        this.riskScore = riskScore;
+    public void setAlertType(String alertType) {
+        this.alertType = alertType;
+    }
+
+    public Boolean getIsFalsePositive() {
+        return isFalsePositive;
+    }
+
+    public void setIsFalsePositive(Boolean isFalsePositive) {
+        this.isFalsePositive = isFalsePositive;
     }
 
     public String getStatus() {
@@ -61,11 +96,11 @@ public class Alert {
         this.status = status;
     }
 
-    public String getReason() {
-        return reason;
+    public LocalDateTime getGeneratedAt() {
+        return generatedAt;
     }
 
-    public void setReason(String reason) {
-        this.reason = reason;
+    public void setGeneratedAt(LocalDateTime generatedAt) {
+        this.generatedAt = generatedAt;
     }
 }

@@ -1,47 +1,52 @@
-package com.risknet.entity;
+package com.risknet.entity; 
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
+@Table(name = "analyst_decision")
 public class AnalystDecision {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "decision_id")
+    private UUID decisionId;
 
-    private Long caseId;
-    private String decision;
+    @ManyToOne
+    @JoinColumn(name = "case_id", nullable = false)
+    private InvestigationCase investigationCase;
+
+    @Column(name = "analyst_name", nullable = false, length = 100)
     private String analystName;
-    private String comments;
+
+    @Column(nullable = false, length = 20)
+    private String decision;
+
+    @Column(name = "decision_reason", columnDefinition = "TEXT")
+    private String decisionReason;
+
+    @Column(name = "decided_at")
+    private LocalDateTime decidedAt;
 
     public AnalystDecision() {
     }
 
-    public Long getId() {
-        return id;
+    // Getters and setters
+
+    public UUID getDecisionId() {
+        return decisionId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public void setDecisionId(UUID decisionId) {
+        this.decisionId = decisionId;
     }
 
-    public Long getCaseId() {
-        return caseId;
+    public InvestigationCase getInvestigationCase() {
+        return investigationCase;
     }
 
-    public void setCaseId(Long caseId) {
-        this.caseId = caseId;
-    }
-
-    public String getDecision() {
-        return decision;
-    }
-
-    public void setDecision(String decision) {
-        this.decision = decision;
+    public void setInvestigationCase(InvestigationCase investigationCase) {
+        this.investigationCase = investigationCase;
     }
 
     public String getAnalystName() {
@@ -52,11 +57,27 @@ public class AnalystDecision {
         this.analystName = analystName;
     }
 
-    public String getComments() {
-        return comments;
+    public String getDecision() {
+        return decision;
     }
 
-    public void setComments(String comments) {
-        this.comments = comments;
+    public void setDecision(String decision) {
+        this.decision = decision;
+    }
+
+    public String getDecisionReason() {
+        return decisionReason;
+    }
+
+    public void setDecisionReason(String decisionReason) {
+        this.decisionReason = decisionReason;
+    }
+
+    public LocalDateTime getDecidedAt() {
+        return decidedAt;
+    }
+
+    public void setDecidedAt(LocalDateTime decidedAt) {
+        this.decidedAt = decidedAt;
     }
 }
