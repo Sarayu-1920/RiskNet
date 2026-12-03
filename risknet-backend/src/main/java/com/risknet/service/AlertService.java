@@ -1,30 +1,51 @@
+
 package com.risknet.service;
 
 import com.risknet.entity.Alert;
+import com.risknet.entity.AuditLog;
+import com.risknet.entity.InvestigationCase;
+import com.risknet.exception.ResourceNotFoundException;
 import com.risknet.exception.ValidationException;
 import com.risknet.repository.AlertRepository;
+import com.risknet.repository.AuditLogRepository;
+import com.risknet.repository.InvestigationCaseRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class AlertService {
 
     private static final int MAX_ROWS = 500;
+
     private static final Set<String> STATUSES =
             Set.of("OPEN", "IN_PROGRESS", "CLOSED", "ESCALATED");
+
     private static final Set<String> RISK_LEVELS =
             Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
 
     private final AlertRepository alertRepository;
+    private final InvestigationCaseRepository caseRepository;
+    private final AuditLogRepository auditLogRepository;
+    private final Clock clock;
 
-    public AlertService(AlertRepository alertRepository) {
+    public AlertService(
+            AlertRepository alertRepository,
+            InvestigationCaseRepository caseRepository,
+            AuditLogRepository auditLogRepository,
+            Clock clock) {
         this.alertRepository = alertRepository;
+        this.caseRepository = caseRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -47,14 +68,69 @@ public class AlertService {
         return alertRepository.findAll(page).getContent();
     }
 
+    @Transactional(readOnly = true)
+    public Alert getAlertById(UUID id) {
+        return alertRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Alert not found: " + id));
+    }
+
+    @Transactional
+    public Alert updateAlertStatus(UUID id, String newStatus) {
+        String status = clean(newStatus, STATUSES, "status");
+
+        Alert alert = alertRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Alert not found: " + id));
+
+        String oldStatus = alert.getStatus();
+
+        if (status.equals(oldStatus)) {
+            return alert;
+        }
+
+        alert.setStatus(status);
+        alertRepository.save(alert);
+
+        InvestigationCase investigationCase =
+                caseRepository.findByAlertId(id).orElse(null);
+
+        AuditLog audit = new AuditLog();
+        audit.setAuditId(UUID.randomUUID());
+        audit.setApplicantId(alert.getApplicantId());
+        audit.setAlertId(alert.getAlertId());
+        audit.setAction("ALERT_STATUS_CHANGED");
+        audit.setPerformedBy(
+                investigationCase != null
+                        && investigationCase.getAssignedAnalyst() != null
+                        && !investigationCase.getAssignedAnalyst().isBlank()
+                        ? investigationCase.getAssignedAnalyst()
+                        : "system"
+        );
+        audit.setActionTimestamp(LocalDateTime.now(clock));
+        audit.setDetails("Alert status changed from "
+                + oldStatus + " to " + status);
+
+        if (investigationCase != null) {
+            audit.setCaseId(investigationCase.getCaseId());
+        }
+
+        auditLogRepository.save(audit);
+
+        return alert;
+    }
+
     private String clean(String value, Set<String> allowed, String name) {
         if (value == null || value.isBlank()) {
-            return null;
+            throw new ValidationException("Invalid " + name);
         }
+
         String v = value.trim();
+
         if (!allowed.contains(v)) {
             throw new ValidationException("Invalid " + name + ": " + v);
         }
+
         return v;
     }
 }

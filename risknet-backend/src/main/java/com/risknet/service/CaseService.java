@@ -1,0 +1,108 @@
+
+package com.risknet.service;
+
+import com.risknet.entity.Alert;
+import com.risknet.entity.AuditLog;
+import com.risknet.entity.InvestigationCase;
+import com.risknet.exception.ResourceNotFoundException;
+import com.risknet.exception.ValidationException;
+import com.risknet.repository.AlertRepository;
+import com.risknet.repository.AuditLogRepository;
+import com.risknet.repository.InvestigationCaseRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.risknet.exception.ConflictException;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class CaseService {
+
+    private final AlertRepository alertRepository;
+    private final InvestigationCaseRepository caseRepository;
+    private final AuditLogRepository auditLogRepository;
+    private final Clock clock;
+
+    public CaseService(
+            AlertRepository alertRepository,
+            InvestigationCaseRepository caseRepository,
+            AuditLogRepository auditLogRepository,
+            Clock clock) {
+        this.alertRepository = alertRepository;
+        this.caseRepository = caseRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public InvestigationCase createCase(UUID alertId, String assignedAnalyst) {
+
+        if (assignedAnalyst == null || assignedAnalyst.isBlank()) {
+            throw new ValidationException("Assigned analyst is required");
+        }
+
+        assignedAnalyst = assignedAnalyst.trim();
+
+        Alert alert = alertRepository.findById(alertId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Alert not found: " + alertId));
+
+        if (caseRepository.findByAlertId(alertId).isPresent()) {
+            throw new ConflictException("A case already exists for this alert");
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+
+        InvestigationCase investigationCase = new InvestigationCase();
+        investigationCase.setCaseId(UUID.randomUUID());
+        investigationCase.setAlertId(alertId);
+        investigationCase.setAssignedAnalyst(assignedAnalyst);
+        investigationCase.setStatus("OPEN");
+        investigationCase.setPriority(getPriority(alert.getRiskLevel()));
+        investigationCase.setOpenedAt(now);
+        investigationCase.setClosedAt(null);
+        investigationCase.setRemarks(null);
+
+        InvestigationCase savedCase = caseRepository.save(investigationCase);
+
+        alert.setStatus("IN_PROGRESS");
+        alertRepository.save(alert);
+
+        AuditLog audit = new AuditLog();
+        audit.setAuditId(UUID.randomUUID());
+        audit.setApplicantId(alert.getApplicantId());
+        audit.setAlertId(alertId);
+        audit.setCaseId(savedCase.getCaseId());
+        audit.setAction("CASE_CREATED");
+        audit.setPerformedBy(assignedAnalyst);
+        audit.setActionTimestamp(now);
+        audit.setDetails("Investigation case created for alert " + alertId);
+
+        auditLogRepository.save(audit);
+
+        return savedCase;
+    }
+
+    @Transactional(readOnly = true)
+    public InvestigationCase getCaseById(UUID caseId) {
+        return caseRepository.findById(caseId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Case not found: " + caseId));
+    }
+
+    private String getPriority(String riskLevel) {
+        if (riskLevel == null) {
+            return "MEDIUM";
+        }
+
+        return switch (riskLevel.trim().toUpperCase(Locale.ROOT)) {
+            case "CRITICAL" -> "URGENT";
+            case "HIGH" -> "HIGH";
+            case "MEDIUM" -> "MEDIUM";
+            case "LOW" -> "LOW";
+            default -> "MEDIUM";
+        };
+    }
+}

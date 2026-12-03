@@ -1,13 +1,13 @@
+
 package com.risknet.controller;
 
 import com.risknet.entity.Alert;
 import com.risknet.service.AlertService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/alerts")
@@ -24,5 +24,19 @@ public class AlertController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String riskLevel) {
         return alertService.getAlerts(status, riskLevel);
+    }
+
+    @GetMapping("/{id}")
+    public Alert getById(@PathVariable UUID id) {
+        return alertService.getAlertById(id);
+    }
+
+    @PutMapping("/{id}/status")
+    public Alert updateStatus(
+            @PathVariable UUID id,
+            @RequestBody Map<String, String> request) {
+
+        return alertService.updateAlertStatus(
+                id, request.get("status"));
     }
 }
