@@ -12,9 +12,8 @@ public class InvestigationCase {
     @Column(name = "case_id")
     private UUID caseId;
 
-    @ManyToOne
-    @JoinColumn(name = "alert_id", nullable = false)
-    private Alert alert;
+    @Column(name = "alert_id", nullable = false)
+    private UUID alertId;
 
     @Column(name = "assigned_analyst", length = 100)
     private String assignedAnalyst;
@@ -47,14 +46,13 @@ public class InvestigationCase {
         this.caseId = caseId;
     }
 
-    public Alert getAlert() {
-        return alert;
+    public UUID getAlertId() {
+        return alertId;
     }
 
-    public void setAlert(Alert alert) {
-        this.alert = alert;
+    public void setAlertId(UUID alertId) {
+        this.alertId = alertId;
     }
-
     public String getAssignedAnalyst() {
         return assignedAnalyst;
     }

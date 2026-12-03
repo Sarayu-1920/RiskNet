@@ -13,9 +13,8 @@ public class Alert {
     @Column(name = "alert_id")
     private UUID alertId;
 
-    @ManyToOne
-    @JoinColumn(name = "applicant_id", nullable = false)
-    private Applicant applicant;
+    @Column(name = "applicant_id", nullable = false)
+    private UUID applicantId;
 
     @Column(name = "risk_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal riskScore;
@@ -48,14 +47,13 @@ public class Alert {
         this.alertId = alertId;
     }
 
-    public Applicant getApplicant() {
-        return applicant;
+    public UUID getApplicantId() {
+        return applicantId;
     }
 
-    public void setApplicant(Applicant applicant) {
-        this.applicant = applicant;
+    public void setApplicantId(UUID applicantId) {
+        this.applicantId = applicantId;
     }
-
     public BigDecimal getRiskScore() {
         return riskScore;
     }

@@ -12,21 +12,17 @@ public class AuditLog {
     @Column(name = "audit_id")
     private UUID auditId;
 
-    @ManyToOne
-    @JoinColumn(name = "applicant_id")
-    private Applicant applicant;
+    @Column(name = "applicant_id")
+    private UUID applicantId;
 
-    @ManyToOne
-    @JoinColumn(name = "alert_id")
-    private Alert alert;
+    @Column(name = "alert_id")
+    private UUID alertId;
 
-    @ManyToOne
-    @JoinColumn(name = "case_id")
-    private InvestigationCase investigationCase;
+    @Column(name = "case_id")
+    private UUID caseId;
 
-    @ManyToOne
-    @JoinColumn(name = "decision_id")
-    private AnalystDecision decision;
+    @Column(name = "decision_id")
+    private UUID decisionId;
 
     @Column(nullable = false, length = 100)
     private String action;
@@ -53,36 +49,36 @@ public class AuditLog {
         this.auditId = auditId;
     }
 
-    public Applicant getApplicant() {
-        return applicant;
+    public UUID getApplicantId() {
+        return applicantId;
     }
 
-    public void setApplicant(Applicant applicant) {
-        this.applicant = applicant;
+    public void setApplicantId(UUID applicantId) {
+        this.applicantId = applicantId;
     }
 
-    public Alert getAlert() {
-        return alert;
+    public UUID getAlertId() {
+        return alertId;
     }
 
-    public void setAlert(Alert alert) {
-        this.alert = alert;
+    public void setAlertId(UUID alertId) {
+        this.alertId = alertId;
     }
 
-    public InvestigationCase getInvestigationCase() {
-        return investigationCase;
+    public UUID getCaseId() {
+        return caseId;
     }
 
-    public void setInvestigationCase(InvestigationCase investigationCase) {
-        this.investigationCase = investigationCase;
+    public void setCaseId(UUID caseId) {
+        this.caseId = caseId;
     }
 
-    public AnalystDecision getDecision() {
-        return decision;
+    public UUID getDecisionId() {
+        return decisionId;
     }
 
-    public void setDecision(AnalystDecision decision) {
-        this.decision = decision;
+    public void setDecisionId(UUID decisionId) {
+        this.decisionId = decisionId;
     }
 
     public String getAction() {
