@@ -1,7 +1,9 @@
 
 package com.risknet.service;
 
+import com.risknet.dto.DecisionRequest;
 import com.risknet.entity.Alert;
+import com.risknet.entity.AnalystDecision;
 import com.risknet.entity.AuditLog;
 import com.risknet.entity.InvestigationCase;
 import com.risknet.exception.ResourceNotFoundException;
@@ -9,6 +11,7 @@ import com.risknet.exception.ValidationException;
 import com.risknet.repository.AlertRepository;
 import com.risknet.repository.AuditLogRepository;
 import com.risknet.repository.InvestigationCaseRepository;
+import com.risknet.repository.AnalystDecisionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.risknet.exception.ConflictException;
@@ -24,16 +27,18 @@ public class CaseService {
     private final InvestigationCaseRepository caseRepository;
     private final AuditLogRepository auditLogRepository;
     private final Clock clock;
+    private final AnalystDecisionRepository decisionRepository;
 
     public CaseService(
             AlertRepository alertRepository,
             InvestigationCaseRepository caseRepository,
             AuditLogRepository auditLogRepository,
-            Clock clock) {
+            Clock clock, AnalystDecisionRepository decisionRepository) {
         this.alertRepository = alertRepository;
         this.caseRepository = caseRepository;
         this.auditLogRepository = auditLogRepository;
         this.clock = clock;
+        this.decisionRepository = decisionRepository;
     }
 
     @Transactional
@@ -104,5 +109,60 @@ public class CaseService {
             case "LOW" -> "LOW";
             default -> "MEDIUM";
         };
+    }
+
+    @Transactional
+    public AnalystDecision submitDecision(UUID caseId, DecisionRequest request) {
+
+        InvestigationCase investigationCase = caseRepository.findById(caseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Case not found"));
+
+        if ("CLOSED".equalsIgnoreCase(investigationCase.getStatus())) {
+            throw new ConflictException("A decision has already been submitted for this case");
+        }
+
+        String decisionValue = request.getDecision().trim().toUpperCase();
+
+        AnalystDecision decision = new AnalystDecision();
+        decision.setDecisionId(UUID.randomUUID());
+        decision.setInvestigationCase(investigationCase);
+        decision.setAnalystName(investigationCase.getAssignedAnalyst());
+        decision.setDecision(decisionValue);
+        decision.setDecisionReason(request.getDecisionReason());
+        decision.setDecidedAt(LocalDateTime.now(clock));
+
+        AnalystDecision savedDecision = decisionRepository.save(decision);
+
+        investigationCase.setRemarks(request.getDecisionReason());
+        investigationCase.setStatus("CLOSED");
+        investigationCase.setClosedAt(LocalDateTime.now(clock));
+        caseRepository.save(investigationCase);
+
+        Alert alert = alertRepository.findById(investigationCase.getAlertId())
+                .orElseThrow(() -> new ResourceNotFoundException("Alert not found"));
+
+        alert.setStatus("ESCALATE".equals(decisionValue) ? "ESCALATED" : "CLOSED");
+
+        if ("FALSE_POSITIVE".equals(decisionValue)) {
+            alert.setIsFalsePositive(true);
+        }
+
+        alertRepository.save(alert);
+
+        AuditLog audit = new AuditLog();
+        audit.setAuditId(UUID.randomUUID());
+        audit.setApplicantId(alert.getApplicantId());
+        audit.setAlertId(alert.getAlertId());
+        audit.setCaseId(investigationCase.getCaseId());
+        audit.setDecisionId(savedDecision.getDecisionId());
+        audit.setAction("DECISION_RECORDED");
+        audit.setPerformedBy(investigationCase.getAssignedAnalyst());
+        audit.setActionTimestamp(LocalDateTime.now(clock));
+        audit.setDetails("Decision: " + decisionValue
+                + ". Reason: " + request.getDecisionReason());
+
+        auditLogRepository.save(audit);
+
+        return savedDecision;
     }
 }
