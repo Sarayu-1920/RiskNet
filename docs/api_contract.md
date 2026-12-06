@@ -49,24 +49,31 @@ Fields: applicantId, applicantExternalId, name, email, phone, dateOfBirth, custo
 
 ## 5. GET /api/graph/{applicantId}
 
-Returns `{ nodes, edges }`.
+Returns an applicant-link graph: `{ nodes, edges }`.
 
-Node: id, label, type, riskLevel (optional), properties (optional).
-Node type: APPLICANT, DEVICE, IP_ADDRESS, ALERT.
+Node fields: id, label, applicantId, externalApplicantId, riskLevel, root.
+- `id` and `applicantId` are the PostgreSQL UUID.
+- `externalApplicantId` is the dataset ID (for example `APP00000001`).
+- `label` is the applicant name.
+- `riskLevel` is LOW, MEDIUM, HIGH or CRITICAL. It can be null.
+- `root` is true only for the requested applicant.
 
-Edge: id, source, target, label.
-Edge label: USES_DEVICE, USES_IP, TRIGGERED_FOR.
+Edge fields: source, target, relationship, sharedIdentifier.
+- `source` and `target` are node IDs.
+- `relationship` is SHARES_DEVICE or SHARES_IP.
+- `sharedIdentifier` is the device ID or IP address that links the two applicants.
+- Edges have no ID. The frontend creates one.
 
 Content:
-- The requested applicant.
-- Its devices and IPs.
-- Other applicants sharing them (maximum 25 per device or IP).
-- Alert nodes of the requested applicant, built from PostgreSQL.
+- The requested applicant, and other applicants who share one of its devices or IPs (direct neighbours only).
+- At most 25 neighbours per shared device or IP.
+- Edges run from the requested applicant to each neighbour.
 
 Rules:
-- All applicant node IDs are PostgreSQL UUIDs.
-- The backend converts them to the dataset `ApplicantID` for Neo4j queries.
-- Device node ID is `deviceId`. IP node ID is `ipAddress`.
+- The backend converts the UUID to the dataset ID for Neo4j, then converts neighbour dataset IDs back to UUIDs.
+- Neighbour links to each other are not returned.
+- Device and IP nodes and alert nodes are not returned. Alerts come from the alert endpoints.
+- 400 for a malformed UUID. 404 for an unknown applicant.
 
 ## 6. POST /api/cases
 
