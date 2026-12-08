@@ -49,11 +49,15 @@ function InvestigationWorkspace() {
   const topAlert = [...linkedAlerts].sort((a, b) => b.riskScore - a.riskScore)[0];
   const onSelectNode = useCallback((node: GraphNode | null) => setSelected(node), []);
 
-  const counts = {
-    devices: (graphQuery.data?.nodes ?? []).filter((n) => n.type === "DEVICE").length,
-    ips: (graphQuery.data?.nodes ?? []).filter((n) => n.type === "IP_ADDRESS").length,
-    alerts: (graphQuery.data?.nodes ?? []).filter((n) => n.type === "ALERT").length,
-  };
+const counts = {
+  applicants: Math.max((graphQuery.data?.nodes.length ?? 1) - 1, 0),
+  devices: (graphQuery.data?.edges ?? []).filter(
+    (e) => e.label.startsWith("SHARES_DEVICE"),
+  ).length,
+  ips: (graphQuery.data?.edges ?? []).filter(
+    (e) => e.label.startsWith("SHARES_IP"),
+  ).length,
+};
 
   return (
     <AppShell
@@ -117,16 +121,16 @@ function InvestigationWorkspace() {
                 </p>
                 <dl className="mono grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs">
                   <div>
-                    <dt className="label-caps">Devices</dt>
+                    <dt className="label-caps">Shared device links</dt>
                     <dd className="mt-1 text-foreground">{counts.devices}</dd>
                   </div>
                   <div>
-                    <dt className="label-caps">IPs</dt>
+                    <dt className="label-caps">Shared IP links</dt>
                     <dd className="mt-1 text-foreground">{counts.ips}</dd>
                   </div>
                   <div>
-                    <dt className="label-caps">Alerts</dt>
-                    <dd className="mt-1 text-foreground">{counts.alerts}</dd>
+                    <dt className="label-caps">Related applicants</dt>
+                    <dd className="mt-1 text-foreground">{counts.applicants}</dd>
                   </div>
                 </dl>
               </div>
@@ -140,7 +144,7 @@ function InvestigationWorkspace() {
         <div className="space-y-5">
           <Panel
             title="Relationship graph"
-            description="Applicant → Device, Applicant → IP, Alert → Applicant"
+            description="Applicant-to-applicant relationships through shared devices and IP addresses."
             bodyClassName="p-3"
           >
             {graphQuery.isPending ? (

@@ -122,7 +122,10 @@ export interface GraphNode {
   label: string;
   type: GraphNodeType;
   riskLevel?: RiskLevel;
-  properties?: Record<string, string | number>;
+  properties?: Record<string, string | number | boolean>;
+  applicantId?: string;
+  externalApplicantId?: string;
+  root?: boolean;
 }
 
 export interface GraphEdge {
@@ -130,6 +133,7 @@ export interface GraphEdge {
   source: string;
   target: string;
   label: string;
+  sharedIdentifier?: string;
 }
 
 export interface GraphData {

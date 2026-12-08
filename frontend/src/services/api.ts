@@ -27,6 +27,23 @@ import {
   mockGraph,
 } from "./mock/mockData";
 
+interface BackendGraphResponse {
+  nodes: {
+    id: string;
+    label: string;
+    applicantId: string;
+    externalApplicantId: string;
+    riskLevel: string | null;
+    root: boolean;
+  }[];
+  edges: {
+    source: string;
+    target: string;
+    relationship: string;
+    sharedIdentifier: string;
+  }[];
+}
+
 export const API_BASE_URL = import.meta.env["VITE_API_BASE_URL"] ?? "";
 
 export const USING_MOCK_DATA = API_BASE_URL === "";
@@ -118,9 +135,35 @@ export async function getGraph(applicantId: string): Promise<GraphData> {
     await delay();
     return mockGraph(applicantId);
   }
-  return request<GraphData>(`/api/graph/${encodeURIComponent(applicantId)}`);
-}
 
+  const response = await request<BackendGraphResponse>(
+    `/api/graph/${encodeURIComponent(applicantId)}`,
+  );
+
+  return {
+    nodes: response.nodes.map((node) => ({
+      id: node.id,
+      label: node.label,
+      type: "APPLICANT",
+      applicantId: node.applicantId,
+      externalApplicantId: node.externalApplicantId,
+      riskLevel: (node.riskLevel ?? undefined) as RiskLevel | undefined,
+      root: node.root,
+      properties: {
+        applicantId: node.applicantId,
+        externalApplicantId: node.externalApplicantId,
+        root: node.root,
+      },
+    })),
+    edges: response.edges.map((edge, index) => ({
+      id: `edge-${index}`,
+      source: edge.source,
+      target: edge.target,
+      label: `${edge.relationship}: ${edge.sharedIdentifier}`,
+      sharedIdentifier: edge.sharedIdentifier,
+    })),
+  };
+}
 /* ------------------------------- Cases ------------------------------ */
 
 export async function createCase(payload: CreateCaseRequest): Promise<InvestigationCase> {
