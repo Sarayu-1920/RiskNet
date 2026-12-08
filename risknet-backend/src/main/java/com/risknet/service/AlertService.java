@@ -78,7 +78,9 @@ public class AlertService {
     @Transactional
     public Alert updateAlertStatus(UUID id, String newStatus) {
         String status = clean(newStatus, STATUSES, "status");
-
+        if (status == null) {
+            throw new ValidationException("status is required");
+        }
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Alert not found: " + id));
@@ -122,7 +124,7 @@ public class AlertService {
 
     private String clean(String value, Set<String> allowed, String name) {
         if (value == null || value.isBlank()) {
-            throw new ValidationException("Invalid " + name);
+            return null;
         }
 
         String v = value.trim();

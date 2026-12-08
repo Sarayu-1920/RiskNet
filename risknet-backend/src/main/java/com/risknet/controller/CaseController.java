@@ -2,6 +2,7 @@
 package com.risknet.controller;
 
 import com.risknet.entity.InvestigationCase;
+import com.risknet.exception.ValidationException;
 import com.risknet.service.CaseService;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,7 @@ import com.risknet.dto.DecisionRequest;
 import com.risknet.entity.AnalystDecision;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
@@ -29,6 +31,9 @@ public class CaseController {
             @RequestBody Map<String, String> request) {
 
         String alertIdValue = request.get("alertId");
+        if (alertIdValue == null || alertIdValue.isBlank()) {
+            throw new ValidationException("alertId is required");
+        }
 
         UUID alertId = UUID.fromString(alertIdValue);
 
@@ -43,8 +48,8 @@ public class CaseController {
         return caseService.getCaseById(id);
     }
 
-    @PostMapping("/{id}/decision")
-    public AnalystDecision submitDecision(
+    @PutMapping("/{id}/decision")
+    public InvestigationCase submitDecision(
             @PathVariable UUID id,
             @Valid @RequestBody DecisionRequest request) {
         return caseService.submitDecision(id, request);

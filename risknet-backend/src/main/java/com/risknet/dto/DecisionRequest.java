@@ -6,13 +6,20 @@ import jakarta.validation.constraints.Size;
 
 public class DecisionRequest {
 
-    @NotBlank
-    @Pattern(regexp = "APPROVE|REJECT|ESCALATE|FALSE_POSITIVE",
-            message = "Decision must be APPROVE, REJECT, ESCALATE, or FALSE_POSITIVE")
+    @Pattern(regexp = "CLEAR|ESCALATE|REPORT_SUSPICIOUS|FALSE_POSITIVE",
+            message = "Decision must be CLEAR, ESCALATE, REPORT_SUSPICIOUS or FALSE_POSITIVE")
+
+    @NotBlank(message = "Decision is required")
     private String decision;
 
-    @Size(max = 5000)
-    private String decisionReason;
+    @NotBlank(message = "Remarks are required")
+    @Size(min = 10, max = 5000, message = "Remarks must be between 10 and 5000 characters")
+    private String remarks;
+
+
+    private String performedBy;
+
+    // Getters and setters
 
     public String getDecision() {
         return decision;
@@ -22,11 +29,19 @@ public class DecisionRequest {
         this.decision = decision;
     }
 
-    public String getDecisionReason() {
-        return decisionReason;
+    public String getRemarks() {
+        return remarks;
     }
 
-    public void setDecisionReason(String decisionReason) {
-        this.decisionReason = decisionReason;
+    public void setRemarks(String remarks) {
+        this.remarks = remarks;
+    }
+
+    public String getPerformedBy() {
+        return performedBy;
+    }
+
+    public void setPerformedBy(String performedBy) {
+        this.performedBy = performedBy;
     }
 }

@@ -112,7 +112,7 @@ public class CaseService {
     }
 
     @Transactional
-    public AnalystDecision submitDecision(UUID caseId, DecisionRequest request) {
+    public InvestigationCase submitDecision(UUID caseId, DecisionRequest request) {
 
         InvestigationCase investigationCase = caseRepository.findById(caseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Case not found"));
@@ -122,20 +122,25 @@ public class CaseService {
         }
 
         String decisionValue = request.getDecision().trim().toUpperCase();
+        String performer = (request.getPerformedBy() == null || request.getPerformedBy().isBlank())
+                ? investigationCase.getAssignedAnalyst()
+                : request.getPerformedBy().trim();
+
+        LocalDateTime now = LocalDateTime.now(clock);
 
         AnalystDecision decision = new AnalystDecision();
         decision.setDecisionId(UUID.randomUUID());
         decision.setInvestigationCase(investigationCase);
-        decision.setAnalystName(investigationCase.getAssignedAnalyst());
+        decision.setAnalystName(performer);
         decision.setDecision(decisionValue);
-        decision.setDecisionReason(request.getDecisionReason());
-        decision.setDecidedAt(LocalDateTime.now(clock));
+        decision.setDecisionReason(request.getRemarks());
+        decision.setDecidedAt(now);
 
         AnalystDecision savedDecision = decisionRepository.save(decision);
 
-        investigationCase.setRemarks(request.getDecisionReason());
+        investigationCase.setRemarks(request.getRemarks());
         investigationCase.setStatus("CLOSED");
-        investigationCase.setClosedAt(LocalDateTime.now(clock));
+        investigationCase.setClosedAt(now);
         caseRepository.save(investigationCase);
 
         Alert alert = alertRepository.findById(investigationCase.getAlertId())
@@ -156,13 +161,13 @@ public class CaseService {
         audit.setCaseId(investigationCase.getCaseId());
         audit.setDecisionId(savedDecision.getDecisionId());
         audit.setAction("DECISION_RECORDED");
-        audit.setPerformedBy(investigationCase.getAssignedAnalyst());
+        audit.setPerformedBy(performer);
         audit.setActionTimestamp(LocalDateTime.now(clock));
         audit.setDetails("Decision: " + decisionValue
-                + ". Reason: " + request.getDecisionReason());
+                + ". Reason: " + request.getRemarks());
 
         auditLogRepository.save(audit);
 
-        return savedDecision;
+        return investigationCase;
     }
 }
