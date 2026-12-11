@@ -5,6 +5,8 @@ import com.risknet.exception.ResourceNotFoundException;
 import com.risknet.repository.ApplicantRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.risknet.exception.ValidationException;
+
 
 import java.util.UUID;
 
@@ -25,5 +27,26 @@ public class ApplicantService {
                                 "Applicant not found: " + id
                         )
                 );
+    }
+
+    @Transactional(readOnly = true)
+    public Applicant getApplicant(String id) {
+        String value = id == null ? "" : id.trim();
+
+        if (value.matches("(?i)APP\\d+")) {
+            String externalId = value.toUpperCase();
+            return applicantRepository.findByApplicantExternalId(externalId)
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("Applicant not found: " + externalId));
+        }
+
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            throw new ValidationException(
+                    "Invalid applicant ID. Use a UUID or an ID like APP00000001");
+        }
+        return getApplicantById(uuid);
     }
 }

@@ -4,7 +4,7 @@ import com.risknet.entity.Applicant;
 import com.risknet.service.ApplicantService;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
 
 @RestController
 @RequestMapping("/api/applicants")
@@ -17,7 +17,7 @@ public class ApplicantController {
     }
 
     @GetMapping("/{id}")
-    public Applicant getById(@PathVariable UUID id) {
-        return applicantService.getApplicantById(id);
+    public Applicant getById(@PathVariable String id) {
+        return applicantService.getApplicant(id);
     }
 }
