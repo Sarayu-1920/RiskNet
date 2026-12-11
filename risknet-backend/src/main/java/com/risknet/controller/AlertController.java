@@ -8,6 +8,7 @@ import com.risknet.dto.AlertSummary;
 import java.util.UUID;
 import java.util.List;
 import java.util.Map;
+import com.risknet.dto.AlertResponse;
 
 @RestController
 @RequestMapping("/api/alerts")
@@ -20,15 +21,15 @@ public class AlertController {
     }
 
     @GetMapping
-    public List<Alert> list(
+    public List<AlertResponse> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String riskLevel) {
-        return alertService.getAlerts(status, riskLevel);
+        return alertService.getAlertResponses(status, riskLevel);
     }
 
     @GetMapping("/{id}")
-    public Alert getById(@PathVariable UUID id) {
-        return alertService.getAlertById(id);
+    public AlertResponse getById(@PathVariable java.util.UUID id) {
+        return alertService.getAlertResponse(id);
     }
 
     @PutMapping("/{id}/status")

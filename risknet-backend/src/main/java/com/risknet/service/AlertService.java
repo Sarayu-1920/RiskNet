@@ -15,6 +15,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.risknet.dto.AlertSummary;
+import com.risknet.dto.AlertResponse;
+import com.risknet.entity.Applicant;
+import com.risknet.exception.ResourceNotFoundException;
+import com.risknet.repository.ApplicantRepository;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -39,15 +46,18 @@ public class AlertService {
     private final InvestigationCaseRepository caseRepository;
     private final AuditLogRepository auditLogRepository;
     private final Clock clock;
+    private final ApplicantRepository applicantRepository;
 
     public AlertService(
             AlertRepository alertRepository,
             InvestigationCaseRepository caseRepository,
             AuditLogRepository auditLogRepository,
-            Clock clock) {
+            Clock clock,
+            ApplicantRepository applicantRepository) {
         this.alertRepository = alertRepository;
         this.caseRepository = caseRepository;
         this.auditLogRepository = auditLogRepository;
+        this.applicantRepository = applicantRepository;
         this.clock = clock;
     }
 
@@ -163,5 +173,41 @@ public class AlertService {
 
         BigDecimal highest = alertRepository.findMaxRiskScore();
         return new AlertSummary(alertRepository.count(), byStatus, byRiskLevel, highest);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AlertResponse> getAlertResponses(String status, String riskLevel) {
+        return toResponses(getAlerts(status, riskLevel));
+    }
+
+    @Transactional(readOnly = true)
+    public AlertResponse getAlertResponse(UUID id) {
+        Alert alert = alertRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Alert not found: " + id));
+        return toResponses(List.of(alert)).get(0);
+    }
+
+    private List<AlertResponse> toResponses(List<Alert> alerts) {
+        Set<UUID> ids = alerts.stream()
+                .map(Alert::getApplicantId)
+                .collect(Collectors.toSet());
+
+        Map<UUID, Applicant> applicants = applicantRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Applicant::getApplicantId, a -> a));
+
+        return alerts.stream().map(a -> {
+            Applicant p = applicants.get(a.getApplicantId());
+            return new AlertResponse(
+                    a.getAlertId(),
+                    a.getApplicantId(),
+                    p == null ? null : p.getName(),
+                    p == null ? null : p.getApplicantExternalId(),
+                    a.getRiskScore(),
+                    a.getRiskLevel(),
+                    a.getAlertType(),
+                    a.getIsFalsePositive(),
+                    a.getStatus(),
+                    a.getGeneratedAt());
+        }).toList();
     }
 }
