@@ -14,7 +14,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.risknet.dto.AlertSummary;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -134,5 +137,31 @@ public class AlertService {
         }
 
         return v;
+    }
+
+    @Transactional(readOnly = true)
+    public AlertSummary getSummary() {
+        Map<String, Long> byStatus = new LinkedHashMap<>();
+        for (String s : List.of("OPEN", "IN_PROGRESS", "CLOSED", "ESCALATED")) {
+            byStatus.put(s, 0L);
+        }
+        for (Object[] row : alertRepository.countByStatus()) {
+            if (row[0] != null) {
+                byStatus.put((String) row[0], (Long) row[1]);
+            }
+        }
+
+        Map<String, Long> byRiskLevel = new LinkedHashMap<>();
+        for (String r : List.of("LOW", "MEDIUM", "HIGH", "CRITICAL")) {
+            byRiskLevel.put(r, 0L);
+        }
+        for (Object[] row : alertRepository.countByRiskLevel()) {
+            if (row[0] != null) {
+                byRiskLevel.put((String) row[0], (Long) row[1]);
+            }
+        }
+
+        BigDecimal highest = alertRepository.findMaxRiskScore();
+        return new AlertSummary(alertRepository.count(), byStatus, byRiskLevel, highest);
     }
 }

@@ -4,7 +4,7 @@ package com.risknet.controller;
 import com.risknet.entity.Alert;
 import com.risknet.service.AlertService;
 import org.springframework.web.bind.annotation.*;
-
+import com.risknet.dto.AlertSummary;
 import java.util.UUID;
 import java.util.List;
 import java.util.Map;
@@ -38,5 +38,10 @@ public class AlertController {
 
         return alertService.updateAlertStatus(
                 id, request.get("status"));
+    }
+
+    @GetMapping("/summary")
+    public AlertSummary summary() {
+        return alertService.getSummary();
     }
 }
