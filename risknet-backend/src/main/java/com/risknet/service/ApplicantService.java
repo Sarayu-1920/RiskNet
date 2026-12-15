@@ -6,7 +6,8 @@ import com.risknet.repository.ApplicantRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.risknet.exception.ValidationException;
-
+import com.risknet.entity.RiskAssessment;
+import com.risknet.repository.RiskAssessmentRepository;
 
 import java.util.UUID;
 
@@ -15,8 +16,12 @@ public class ApplicantService {
 
     private final ApplicantRepository applicantRepository;
 
-    public ApplicantService(ApplicantRepository applicantRepository) {
+    private final RiskAssessmentRepository riskAssessmentRepository;
+
+    public ApplicantService(ApplicantRepository applicantRepository,
+                            RiskAssessmentRepository riskAssessmentRepository) {
         this.applicantRepository = applicantRepository;
+        this.riskAssessmentRepository = riskAssessmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -48,5 +53,13 @@ public class ApplicantService {
                     "Invalid applicant ID. Use a UUID or an ID like APP00000001");
         }
         return getApplicantById(uuid);
+    }
+
+    @Transactional(readOnly = true)
+    public RiskAssessment getRisk(String id) {
+        Applicant applicant = getApplicant(id);
+        return riskAssessmentRepository.findByApplicantId(applicant.getApplicantId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Risk assessment not found for applicant: " + applicant.getApplicantId()));
     }
 }

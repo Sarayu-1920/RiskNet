@@ -13,9 +13,8 @@ public class RiskAssessment {
     @Column(name = "assessment_id")
     private UUID assessmentId;
 
-    @ManyToOne
-    @JoinColumn(name = "applicant_id")
-    private Applicant applicant;
+    @Column(name = "applicant_id")
+    private UUID applicantId;
 
     @Column(name = "isolation_forest_score", precision = 6, scale = 4)
     private BigDecimal isolationForestScore;
@@ -51,14 +50,13 @@ public class RiskAssessment {
         this.assessmentId = assessmentId;
     }
 
-    public Applicant getApplicant() {
-        return applicant;
+    public UUID getApplicantId() {
+        return applicantId;
     }
 
-    public void setApplicant(Applicant applicant) {
-        this.applicant = applicant;
+    public void setApplicantId(UUID applicantId) {
+        this.applicantId = applicantId;
     }
-
     public BigDecimal getIsolationForestScore() {
         return isolationForestScore;
     }
