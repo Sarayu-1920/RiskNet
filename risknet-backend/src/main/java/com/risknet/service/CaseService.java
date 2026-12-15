@@ -20,6 +20,12 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import java.util.List;
+import java.util.Set;
+
 @Service
 public class CaseService {
 
@@ -169,5 +175,30 @@ public class CaseService {
         auditLogRepository.save(audit);
 
         return investigationCase;
+    }
+
+    @Transactional(readOnly = true)
+    public List<InvestigationCase> listCases(String status, UUID alertId) {
+        String s = null;
+        if (status != null && !status.isBlank()) {
+            s = status.trim();
+            if (!Set.of("OPEN", "IN_PROGRESS", "CLOSED").contains(s)) {
+                throw new ValidationException("Invalid status: " + s);
+            }
+        }
+
+        if (alertId != null) {
+            final String wanted = s;
+            return caseRepository.findByAlertId(alertId).stream()
+                    .filter(c -> wanted == null || wanted.equals(c.getStatus()))
+                    .toList();
+        }
+
+        Pageable page = PageRequest.of(0, 100,
+                Sort.by(Sort.Order.desc("openedAt"), Sort.Order.asc("caseId")));
+
+        return s == null
+                ? caseRepository.findAll(page).getContent()
+                : caseRepository.findByStatus(s, page);
     }
 }
